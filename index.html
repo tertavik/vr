@@ -39,7 +39,7 @@ textarea{width:100%;height:200px;box-sizing:border-box;background:var(--s);color
 </style></head><body>
 <div class="app" id="app"><video id="cam" playsinline muted></video><canvas id="bg"></canvas>
 <div id="stage"><div id="world">
-<div class="p" id="pill"><span><i data-i="vr"></i> VR Home</span><button class="b" onclick="gyro()"><i data-i="compass"></i> Гіро</button><button class="b" onclick="recenter()"><i data-i="reset"></i></button><button class="b" onclick="vr()"><i data-i="vr"></i> VR</button><button class="b" onclick="fs()"><i data-i="full"></i></button></div>
+<div class="p" id="pill"><span><i data-i="vr"></i> VR Home</span><button class="b" onclick="gtog()"><i data-i="compass"></i> Гіро</button><button class="b" onclick="recenter()"><i data-i="reset"></i></button><button class="b" onclick="vr()"><i data-i="vr"></i> VR</button><button class="b" onclick="fs()"><i data-i="full"></i></button></div>
 <div class="p" id="panel"></div>
 <div class="p" id="dock"></div><button id="bar" title="Тягни, щоб перемістити; тап — сховати"></button>
 </div></div>
@@ -103,13 +103,15 @@ let ox=0,oy=0,dg=null;const lim=(v,m)=>Math.max(-m,Math.min(m,v));
 addEventListener('pointerdown',e=>{if(e.target.closest('#bar'))dg={x:e.clientX,y:e.clientY,ox,oy,m:0}});
 addEventListener('pointermove',e=>{if(!dg)return;const X=e.clientX-dg.x,Y=e.clientY-dg.y;if(Math.hypot(X,Y)>7)dg.m=1;if(dg.m){ox=lim(dg.ox+X,$('#app').clientWidth*.45);oy=lim(dg.oy+Y,innerHeight*.42)}});
 addEventListener('pointerup',()=>{if(dg&&!dg.m){open_=!open_;render()}dg=null});addEventListener('pointercancel',()=>dg=null);
-let raw=null;function onOri(e){if(e.alpha==null||e.beta==null)return;if(!gy){gy=1;gtxtUpd()}const r=Math.PI/180,A=e.alpha*r,B=e.beta*r,C=e.gamma*r,sA=Math.sin(A),cA=Math.cos(A),sB=Math.sin(B),sC=Math.sin(C),cC=Math.cos(C);
+let raw=null,gOff=0;try{gOff=+localStorage.getItem('gOff')||0}catch(e){}
+function gtog(){gOff=gy&&!gOff?1:0;try{localStorage.setItem('gOff',gOff)}catch(e){}if(gOff){gy=0;gmsg='вимкнено';recenter()}else gyro();render();gtxtUpd()}
+function onOri(e){if(gOff||e.alpha==null||e.beta==null)return;if(!gy){gy=1;gtxtUpd()}const r=Math.PI/180,A=e.alpha*r,B=e.beta*r,C=e.gamma*r,sA=Math.sin(A),cA=Math.cos(A),sB=Math.sin(B),sC=Math.sin(C),cC=Math.cos(C);
 const vx=cA*sC+sA*sB*cC,vy=sA*sC-cA*sB*cC,vz=Math.cos(B)*cC;tp=Math.asin(Math.max(-1,Math.min(1,-vz)))/r;
 if(Math.hypot(vx,vy)>.25){const yr=Math.atan2(-vx,-vy)/r;raw=raw===null?yr:raw+((yr-raw+540)%360)-180}
 if(raw===null)return;if(y0===null)y0=raw;ty=raw-y0;if(Math.abs(ty)>110){y0=raw-Math.sign(ty)*110}}
 function recenter(){y0=null;ty=tp=0}
 addEventListener('deviceorientation',onOri);
-let gmsg='';const gtxt=()=>'Гіро: '+(gy?'працює ✓':gmsg||whyNo()),gtxtUpd=()=>$$('.gs').forEach(p=>p.textContent=gtxt());
+var gmsg='';const gtxt=()=>'Гіро: '+(gy?'працює ✓':gmsg||whyNo()),gtxtUpd=()=>$$('.gs').forEach(p=>p.textContent=gtxt());
 const UA=navigator.userAgent,iOS=/iP(hone|ad|od)/.test(UA),AND=/Android/.test(UA);
 function whyNo(){return !isSecureContext?'Гіро потребує https: відкрий сторінку за https-посиланням, а не файлом.':top!==self?'Сторінка відкрита всередині іншого додатка, де датчики заблоковані. Відкрий посилання напряму в браузері.':iOS?'Натисни «Гіро» й дозволь доступ до руху й орієнтації (Safari: Налаштування → Safari → Рух та орієнтація), потім онови сторінку.':AND?'Chrome: ⋮ → Налаштування → Налаштування сайтів → Датчики руху → дозволити, потім онови сторінку.':'На цьому пристрої немає датчика орієнтації (комп’ютер). Оглядайся мишкою або дотиком.'}
 async function gyro(){y0=null;gmsg='';try{if(typeof DeviceOrientationEvent!='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!='granted'){gmsg=whyNo();gtxtUpd();return}}}catch(e){gmsg=whyNo();gtxtUpd();return}
@@ -137,7 +139,7 @@ look();
 function rSet(){const rg=(n,k,a,b)=>`<div class=row>${n}<input type=range min=${a} max=${b} value=${cfg[k]} oninput="look('${k}',+this.value)"></div>`,locs=d=>Object.keys(L).filter(l=>!!L[l].d3==d).map(l=>btn(`setL('${l}')`,L[l].n+(d?' <span class=tag>3D</span>':''),mode=='loc'&&loc==l)).join('');
 return `<h3>Тема</h3><div class=row>${Object.keys(TH).map(t=>btn(`look('th','${t}');render()`,TH[t][0],cfg.th==t)).join('')}</div><div class=row>Акцентний колір ${['#7c8cff','#ff4d6d','#ff9f1c','#2ec47a','#00b4d8','#c44dff'].map(c=>`<button class=b style="background:${c};width:34px;height:34px" aria-label="${c}" onclick="look('ac','${c}')"></button>`).join('')}<input type=color value="${cfg.ac}" oninput="look('ac',this.value)"></div>${rg('Блюр панелей','bl',0,40)}${rg('Щільність панелей','al',15,100)}
 <h3>Фон</h3><div class=row>${btn('camOn()',ic('cam')+' Камера',mode=='cam')}${btn("setM('color')",ic('palette')+' Колір',mode=='color')}${btn("setM('grad')",ic('grad')+' Градієнт',mode=='grad')}</div>`+(msg?`<p>${msg}</p>`:'')+(mode=='cam'?`<div class=row>Розмиття камери <input type=range min=0 max=40 value=${blur} oninput="setBl(this.value)"></div>`:'')+(mode=='color'?`<div class=row>Колір <input type=color value="${col}" oninput="col=this.value"></div>`:'')+(mode=='grad'?`<div class=row><input type=color value="${g1}" oninput="g1=this.value"> → <input type=color value="${g2}" oninput="g2=this.value"></div>`:'')+
-`<h3>3D локації (крутяться з гіро)</h3><div class=row>${locs(true)}</div><h3>Анімовані</h3><div class=row>${locs(false)}</div><p class=gs style="font-size:12px;opacity:.6">${gtxt()}</p>`}
+`<div class=row>${btn('gtog()',ic('compass')+(gOff?' Увімкнути гіро':' Вимкнути гіро'))}</div><h3>3D локації (крутяться з гіро)</h3><div class=row>${locs(true)}</div><h3>Анімовані</h3><div class=row>${locs(false)}</div><p class=gs style="font-size:12px;opacity:.6">${gtxt()}</p>`}
 function rMkt(){return `<h3>Маркет</h3><div class=grid>${Object.keys(G).filter(i=>!G[i].v).map(i=>{const g=G[i],has=inst.includes(i);return `<div class=card><i>${ic(g.ico)}</i><b>${g.n}</b><span>${g.ds}</span>${has?'<button class="b on">'+ic('check')+'Встановлено</button>':i in busy?`<button class=b>${~~busy[i]}%</button>`:btn(`inst1('${i}')`,ic('dl')+' Встановити')}</div>`}).join('')}</div>`}
 let filt='all';
 function rApp(){const sys=['web','mkt','set'],cat=i=>sys.includes(i)?'sys':G[i].v?'app':'game',all=[...sys,'calc','note',...inst].filter(i=>filt=='all'||cat(i)==filt);
