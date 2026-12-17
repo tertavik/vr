@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>VR Home</title>
+<meta name="claude:search" content="VR-інтерфейс з іконками, браузером Google, закріпленими додатками на панелі і іграми. VR-інтерфейс у браузері на кшталт Quest: панель слідує за рухом голови через гіроскоп телефону. Вкладки: камера з розмиттям, кольором, градієнтом і анімованими локаціями; маркет ігор; список встановлених додатків. Курсор мишки працює як контролер.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--g:rgba(20,22,34,.62);--b:rgba(255,255,255,.2);--ac:#7c8cff;--tx:#f2f4ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;overflow:hidden;background:#000;color:var(--tx);font:14px system-ui,sans-serif;cursor:none;user-select:none}
+.app{position:fixed;top:0;bottom:0;left:0;width:100%;overflow:hidden}body.vr .app{width:50%}.app2{display:none}body.vr .app2{display:block;left:50%}#cam,#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam{display:none;transform:scale(1.1)}
+#stage{position:absolute;inset:0;perspective:1000px;display:flex;align-items:center;justify-content:center}
+#world{transform-style:preserve-3d;transform-origin:50% 50% 400px;width:720px;height:440px;position:relative}
+.p{position:absolute;background:var(--g);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--b);border-radius:26px;box-shadow:0 20px 60px #0008}
+#pill{left:50%;top:0;height:34px;padding:0 14px;display:flex;gap:8px;align-items:center;transform:translateX(-50%);border-radius:20px;white-space:nowrap}
+#panel{inset:46px 0 78px 0;padding:16px;overflow:auto}
+#dock{left:50%;bottom:0;height:62px;padding:0 10px;display:flex;gap:8px;align-items:center;transform:translateX(-50%)}
+.b{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;background:#ffffff1c;border:1px solid var(--b);color:inherit;border-radius:14px;padding:9px 14px;font:inherit;cursor:none}
+.b:hover,.b.on{background:var(--ac)}
+#dock .b{padding:10px 18px;font-size:15px}
+#pill .b{padding:3px 9px;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.card{background:#ffffff14;border:1px solid var(--b);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}i[data-i]{display:inline-flex}.card i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--ac),#b06cff)}.card i .ic{width:26px;height:26px;stroke:#fff}.sep{width:1px;height:28px;background:var(--b)}#dock{max-width:100%}#dock .b.sq{padding:10px 12px}.web{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:18px}.sb{display:flex;gap:8px;width:100%;max-width:460px}.sb input{flex:1;min-width:0;background:#ffffff1c;border:1px solid var(--b);border-radius:20px;color:inherit;padding:10px 16px;font:inherit;cursor:none;user-select:text}
+h3{margin:0 0 4px}p{margin:6px 0;opacity:.85}
+input[type=range]{width:200px;cursor:none}input[type=color]{width:46px;height:34px;border:0;background:none;cursor:none}
+#cur{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border:3px solid #fff;border-radius:50%;pointer-events:none;z-index:9;box-shadow:0 0 0 2px #0006,0 0 12px #fff8;transform:translate(-99px,-99px)}
+</style></head><body>
+<div class="app" id="app"><video id="cam" playsinline muted></video><canvas id="bg"></canvas>
+<div id="stage"><div id="world">
+<div class="p" id="pill"><span><i data-i="vr"></i> VR Home</span><span id="clk"></span><button class="b" onclick="gyro()"><i data-i="compass"></i> Гіро</button><button class="b" onclick="y0=null;ty=tp=0"><i data-i="reset"></i></button><button class="b" onclick="vr()"><i data-i="vr"></i> VR</button><button class="b" onclick="fs()"><i data-i="full"></i></button></div>
+<div class="p" id="panel"></div>
+<div class="p" id="dock"></div>
+</div></div>
+<div id="cur"></div></div>
+<script>
+const $=s=>document.querySelector(s),R=Math.random,CW=680,CH=240;
+let bg2,x2,ap2,mode='loc',loc='sea',col='#1b2a49',g1='#ff6a88',g2='#5b6cff',blur=12,tab='cam',inst=[],cur='',busy={},msg='',run=0,hasCam=0;
+try{inst=JSON.parse(localStorage.getItem('inst')||'[]')}catch(e){}
+const bg=$('#bg'),x=bg.getContext('2d'),cam=$('#cam');let W,H,k=1;
+function rs(){const aw=document.body.classList.contains('vr')?innerWidth/2:innerWidth;W=bg.width=aw;H=bg.height=innerHeight;if(bg2){bg2.width=aw;bg2.height=innerHeight}k=Math.min(aw/760,innerHeight/540)}
+addEventListener('resize',rs);rs();
+const IC={cam:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',cart:'<path d="M3 4h2.5l2 11h10l2-8H7"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',apps:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',reset:'<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/>',vr:'<path d="M3 8h18v8a2 2 0 0 1-2 2h-3.5l-1.5-3h-4l-1.5 3H5a2 2 0 0 1-2-2z"/>',full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2H18a3 3 0 0 0 3-3c0-6-4-11-9-11z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15.5" cy="7.5" r="1"/>',grad:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 4v16M12 4v16M16 4v16" opacity=".5"/>',land:'<path d="M3 19l6-10 4 6 2-3 6 7z"/><circle cx="17" cy="6" r="1.6"/>',play:'<path d="M8 5v14l11-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',pin:'<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',snake:'<path d="M5 18c0-5 4-3 7-6s0-6 4-6 3 5 3 5"/><circle cx="17" cy="11" r=".6"/>',brick:'<rect x="3" y="5" width="8" height="5" rx="1"/><rect x="13" y="5" width="8" height="5" rx="1"/><rect x="7" y="12" width="10" height="2" rx="1"/><circle cx="12" cy="18" r="1.4"/>',rocket:'<path d="M12 3c4 3 5 8 3 13H9c-2-5-1-10 3-13z"/><circle cx="12" cy="10" r="1.6"/><path d="M9 16l-3 3M15 16l3 3"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'},ic=n=>`<svg class=ic viewBox="0 0 24 24">${IC[n]}</svg>`;
+let pins=['web'];try{pins=JSON.parse(localStorage.getItem('pins')||'["web"]')}catch(e){}
+/* локації */
+const st=[...Array(180)].map(()=>({a:R()*6.28,z:R()})),mx=[];
+const L={
+stars:{n:'Зорі',f(t){x.fillStyle='rgba(4,4,18,.4)';x.fillRect(0,0,W,H);x.fillStyle='#fff';for(const s of st){s.z=(s.z+.004)%1;const d=s.z*s.z*Math.max(W,H);x.fillRect(W/2+Math.cos(s.a)*d,H/2+Math.sin(s.a)*d,s.z*3,s.z*3)}}},
+sea:{n:'Океан',f(t){const q=x.createLinearGradient(0,0,0,H);q.addColorStop(0,'#2b1055');q.addColorStop(.5,'#ff6a88');q.addColorStop(.62,'#ffc371');q.addColorStop(.62,'#12163a');q.addColorStop(1,'#050a24');x.fillStyle=q;x.fillRect(0,0,W,H);x.fillStyle='#ffe29a';x.beginPath();x.arc(W/2,H*.53,H*.08,0,7);x.fill();for(let i=0;i<7;i++){x.strokeStyle=`rgba(255,200,150,${.5-i*.06})`;x.beginPath();for(let a=0;a<=W;a+=12){const y=H*(.64+i*.05)+Math.sin(a/60+t*1.5+i)*(3+i*2);a?x.lineTo(a,y):x.moveTo(a,y)}x.stroke()}}},
+mat:{n:'Матриця',f(t){x.fillStyle='rgba(0,10,0,.12)';x.fillRect(0,0,W,H);x.fillStyle='#4dff88';x.font='16px monospace';const n=Math.ceil(W/16);while(mx.length<n)mx.push(R()*H);for(let i=0;i<n;i++){x.fillText(String.fromCharCode(0x30a0+R()*96),i*16,mx[i]);mx[i]=mx[i]>H&&R()>.975?0:mx[i]+16}}},
+aur:{n:'Сяйво',f(t){x.fillStyle='#030a1c';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter';for(let i=0;i<3;i++){const q=x.createLinearGradient(0,H*.1,0,H*.8);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(.5,['#27ffa0','#4d7cff','#b44dff'][i]+'99');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.beginPath();x.moveTo(0,H);for(let a=0;a<=W;a+=20)x.lineTo(a,H*(.35+i*.08)+Math.sin(a/150+t*.6+i*2)*H*.1);x.lineTo(W,H);x.fill()}x.globalCompositeOperation='source-over'}}};
+/* погляд / гіро */
+let yaw=0,pit=0,ty=0,tp=0,gy=0,y0=null,dr=0,lx=0,ly=0;const $$=s=>document.querySelectorAll(s),isVr=()=>document.body.classList.contains('vr'),setBlur=()=>$$('#cam').forEach(c=>c.style.filter=`blur(${blur}px)`);
+function vr(){const b=document.body;b.classList.toggle('vr');if(!ap2){ap2=$('#app').cloneNode(true);ap2.removeAttribute('id');ap2.classList.add('app2');b.appendChild(ap2);bg2=ap2.querySelector('#bg');x2=bg2.getContext('2d');const v=ap2.querySelector('#cam');if(cam.srcObject){v.srcObject=cam.srcObject;v.play()}}rs();render();if(isVr())fs()}
+addEventListener('pointermove',e=>{const aw=$('#app').clientWidth,rx=e.clientX%aw;$$('#cur').forEach(c=>c.style.transform=`translate(${rx}px,${e.clientY}px)`);if(dr&&!gy){ty=Math.max(-75,Math.min(75,ty-(e.clientX-lx)*.2));tp=Math.max(-50,Math.min(50,tp+(e.clientY-ly)*.2));lx=e.clientX;ly=e.clientY}});addEventListener('pointerdown',e=>{dr=!e.target.closest('.p');lx=e.clientX;ly=e.clientY});addEventListener('pointerup',()=>dr=0);
+function onOri(e){if(e.alpha==null||e.beta==null)return;if(!gy){gy=1;gtxtUpd()}const r=Math.PI/180,A=e.alpha*r,B=e.beta*r,C=e.gamma*r,sA=Math.sin(A),cA=Math.cos(A),sB=Math.sin(B),sC=Math.sin(C),cC=Math.cos(C);
+const vx=cA*sC+sA*sB*cC,vy=sA*sC-cA*sB*cC,vz=Math.cos(B)*cC,yr=Math.atan2(-vx,-vy)/r;tp=Math.asin(Math.max(-1,Math.min(1,-vz)))/r;if(y0===null)y0=yr;ty=((yr-y0+540)%360)-180}
+addEventListener('deviceorientation',onOri);addEventListener('deviceorientationabsolute',onOri);
+let gmsg='';const gtxt=()=>'Гіро: '+(gy?'працює ✓':gmsg||whyNo()),gtxtUpd=()=>$$('.gs').forEach(p=>p.textContent=gtxt());
+const UA=navigator.userAgent,iOS=/iP(hone|ad|od)/.test(UA),AND=/Android/.test(UA);
+function whyNo(){return !isSecureContext?'Гіро потребує https: відкрий сторінку за https-посиланням, а не файлом.':top!==self?'Сторінка відкрита всередині іншого додатка, де датчики заблоковані. Відкрий посилання напряму в браузері.':iOS?'Натисни «Гіро» й дозволь доступ до руху й орієнтації (Safari: Налаштування → Safari → Рух та орієнтація), потім онови сторінку.':AND?'Chrome: ⋮ → Налаштування → Налаштування сайтів → Датчики руху → дозволити, потім онови сторінку.':'На цьому пристрої немає датчика орієнтації (комп’ютер). Оглядайся мишкою або дотиком.'}
+async function gyro(){y0=null;gmsg='';try{if(typeof DeviceOrientationEvent!='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!='granted'){gmsg=whyNo();gtxtUpd();return}}}catch(e){gmsg=whyNo();gtxtUpd();return}
+gmsg='Чекаю дані датчика…';gtxtUpd();setTimeout(()=>{if(!gy){gmsg=whyNo();gtxtUpd()}},1500)}
+function fs(){try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
+function draw(ms){const t=ms/1000;
+ if(mode=='color'){x.fillStyle=col;x.fillRect(0,0,W,H)}
+ else if(mode=='grad'){const q=x.createLinearGradient(0,0,W,H);q.addColorStop(0,g1);q.addColorStop(1,g2);x.fillStyle=q;x.fillRect(0,0,W,H)}
+ else if(mode=='loc')L[loc].f(t);
+ yaw+=(Math.max(-75,Math.min(75,ty))-yaw)*.15;pit+=(Math.max(-50,Math.min(50,tp))-pit)*.15;
+ $$('#world').forEach((w,i)=>w.style.transform=`translateX(${isVr()?(i?-6:6):0}px) scale(${k}) rotateX(${pit}deg) rotateY(${yaw}deg)`);if(isVr()&&bg2)x2.drawImage(bg,0,0);
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+setInterval(()=>$$('#clk').forEach(c=>c.textContent=new Date().toLocaleTimeString('uk',{hour:'2-digit',minute:'2-digit'})),1000);
+/* вкладки */
+const btn=(f,t,on)=>`<button class="b${on?' on':''}" onclick="${f}">${t}</button>`;
+function setBl(v){blur=+v;setBlur()}
+function setM(m){mode=m;$$('#cam').forEach(c=>c.style.display=m=='cam'?'block':'none');$$('#bg').forEach(c=>c.style.display=m=='cam'?'none':'block');render()}
+function setL(l){loc=l;mode='loc';render()}
+async function camOn(){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$$('#cam').forEach(c=>{c.srcObject=s;c.play()});hasCam=1;msg='';setBlur();setM('cam')}catch(e){msg='Камера недоступна: дай дозвіл у браузері (потрібен https).';render()}}
+function rCam(){return `<h3>Фон</h3><div class=row>${btn('camOn()',ic('cam')+' Камера',mode=='cam')}${btn("setM('color')",ic('palette')+' Колір',mode=='color')}${btn("setM('grad')",ic('grad')+' Градієнт',mode=='grad')}${btn("setM('loc')",ic('land')+' Локації',mode=='loc')}</div>`+(msg?`<p>${msg}</p>`:'')+
+(mode=='cam'?`<div class=row>Розмиття фону <input type=range min=0 max=40 value=${blur} oninput="setBl(this.value)"></div>`:'')+
+(mode=='color'?`<div class=row>Колір <input type=color value="${col}" oninput="col=this.value"></div>`:'')+
+(mode=='grad'?`<div class=row>Градієнт <input type=color value="${g1}" oninput="g1=this.value"> → <input type=color value="${g2}" oninput="g2=this.value"></div>`:'')+
+(mode=='loc'?`<div class=row>${Object.keys(L).map(l=>btn(`setL('${l}')`,L[l].n,loc==l)).join('')}</div><p>Анімовані локації малюються в реальному часі.</p>`:'')+
+`<p class=gs style="font-size:12px;opacity:.6">${gtxt()}</p>`}
+function rMkt(){return `<h3>Маркет</h3><div class=grid>${Object.keys(G).filter(i=>i!='web').map(i=>{const g=G[i],has=inst.includes(i);return `<div class=card><i>${ic(g.ico)}</i><b>${g.n}</b><span>${g.ds}</span>${has?'<button class="b on">'+ic('check')+'Встановлено</button>':i in busy?`<button class=b>${~~busy[i]}%</button>`:btn(`inst1('${i}')`,ic('dl')+' Встановити')}</div>`}).join('')}</div>`}
+function rApp(){const l=['web',...inst];return `<h3>Додатки</h3><div class=grid>${l.map(i=>{const p=pins.includes(i);return `<div class=card><i>${ic(G[i].ico)}</i><b>${G[i].n}</b><div class=row style="margin:0">${btn(`play('${i}')`,ic('play')+'Запустити')}${btn(`pin('${i}')`,ic(p?'x':'pin')+(p?'Забрати з панелі':'На панель'),p)}</div></div>`}).join('')}</div>`+(inst.length?'':'<p>Ігор поки немає. Встанови їх у Маркеті.</p>')}
+function pin(i){if(pins.includes(i))pins=pins.filter(p=>p!=i);else if(pins.length<5)pins.push(i);try{localStorage.setItem('pins',JSON.stringify(pins))}catch(e){}render()}
+const dock=()=>[['cam','cam','Камера'],['mkt','cart','Маркет'],['app','apps','Додатки']].map(([t,i,n])=>`<button class="b" data-t="${t}" onclick="go('${t}')">${ic(i)}${n}</button>`).join('')+(pins.length?'<span class=sep></span>':'')+pins.map(p=>`<button class="b sq" data-t="${p}" title="${G[p].n}" onclick="play('${p}')">${ic(G[p].ico)}</button>`).join('');
+function gs(v){window.open(v?'https://www.google.com/search?q='+encodeURIComponent(v):'https://www.google.com','_blank')}
+function rWeb(){return `<div class=row>${btn("go('app')",ic('back')+'Назад')}<b>${ic('globe')} Google</b></div><div class=web><svg viewBox="0 0 150 44" width=150 height=44><text x=75 y=34 text-anchor=middle font-size=38 font-weight=700 font-family="Product Sans,Arial,sans-serif"><tspan fill="#4285f4">G</tspan><tspan fill="#ea4335">o</tspan><tspan fill="#fbbc05">o</tspan><tspan fill="#4285f4">g</tspan><tspan fill="#34a853">l</tspan><tspan fill="#ea4335">e</tspan></text></svg><div class=sb><input placeholder="Пошук у Google" onkeydown="if(event.key=='Enter')gs(this.value)"><button class=b onclick="gs(this.previousElementSibling.value)">${ic('search')}</button></div><p style="font-size:12px;opacity:.6;text-align:center">Google не дозволяє вставляти себе у вікно, тому результати відкриваються в новій вкладці.</p></div>`}
+function rPlay(){if(G[cur].web)return rWeb();return `<div class=row>${btn("go('app')",'← Назад')}<b>${ic(G[cur].ico)} ${G[cur].n}</b></div><canvas id=gc width=${CW} height=${CH} style="width:100%;border-radius:14px;background:#0b0e1d;touch-action:none"></canvas>`}
+function inst1(i){busy[i]=0;const iv=setInterval(()=>{busy[i]+=R()*18;if(busy[i]>=100){clearInterval(iv);delete busy[i];inst.push(i);try{localStorage.setItem('inst',JSON.stringify(inst))}catch(e){}}if(tab=='mkt')render()},200);render()}
+function go(t){tab=t;render()}
+function play(i){cur=i;tab='play';render()}
+function render(){cancelAnimationFrame(run);const h=({cam:rCam,mkt:rMkt,app:rApp,play:rPlay})[tab]();$$('#panel').forEach(p=>p.innerHTML=h);$$('#dock').forEach(d=>d.innerHTML=dock());document.querySelectorAll('#dock .b').forEach(b=>b.classList.toggle('on',b.dataset.t==(tab=='play'?cur:tab)));if(tab=='play'&&!G[cur].web)start()}
+/* ігри */
+const G={
+aim:{n:'Aim Trainer',ico:'target',ds:'Клікай по цілях, поки не зникли',
+ i(s){s.t=[];s.sc=0;s.l=5;s.w=0;s.over=0},
+ u(s,dt){s.w-=dt;if(s.w<=0){s.w=.7;s.t.push({x:40+R()*(CW-80),y:40+R()*(CH-80),a:0})}s.t=s.t.filter(t=>{t.a+=dt;if(t.a>1.8){s.l--;return 0}return 1});if(s.l<=0)s.over=1},
+ c(s){const h=s.t.findIndex(t=>Math.hypot(t.x-s.m.x,t.y-s.m.y)<34*(1-t.a/2.6));if(h>=0){s.t.splice(h,1);s.sc++}},
+ d(s,k){for(const t of s.t){k.fillStyle=`hsl(${340-t.a*60},90%,60%)`;k.beginPath();k.arc(t.x,t.y,34*(1-t.a/2.6),0,7);k.fill()}k.fillStyle='#ff6a88';for(let h=0;h<s.l;h++){k.beginPath();k.arc(18+h*20,44,7,0,7);k.fill()}}},
+worm:{n:'Змійка',ico:'snake',ds:'Веди хвіст мишкою, збирай їжу',
+ i(s){s.p=[{x:340,y:120}];s.L=40;s.sc=0;s.f={x:R()*600+40,y:R()*160+40};s.over=0},
+ u(s,dt){const h=s.p[0],dx=s.m.x-h.x,dy=s.m.y-h.y,d=Math.hypot(dx,dy)||1,v=Math.min(d,190*dt);if(v>.5)s.p.unshift({x:h.x+dx/d*v,y:h.y+dy/d*v});s.p.length=Math.min(s.p.length,s.L);const n=s.p[0];if(Math.hypot(n.x-s.f.x,n.y-s.f.y)<16){s.sc++;s.L+=12;s.f={x:R()*600+40,y:R()*160+40}}for(let i=30;i<s.p.length;i++)if(Math.hypot(s.p[i].x-n.x,s.p[i].y-n.y)<4)s.over=1},
+ d(s,k){k.fillStyle='#ff6a88';k.beginPath();k.arc(s.f.x,s.f.y,8,0,7);k.fill();k.fillStyle='#4dff88';s.p.forEach((p,i)=>{if(i%2==0){k.beginPath();k.arc(p.x,p.y,7,0,7);k.fill()}})}},
+brk:{n:'Брікаут',ico:'brick',ds:'Відбивай м’яч платформою',
+ i(s){s.b={x:340,y:170,vx:150,vy:-220};s.br=[];for(let r=0;r<4;r++)for(let c=0;c<10;c++)s.br.push({x:c*68+2,y:r*22+10,a:1});s.sc=0;s.over=0},
+ u(s,dt){const b=s.b,px=s.m.x;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<0||b.x>CW)b.vx*=-1;if(b.y<0)b.vy=Math.abs(b.vy);if(b.vy>0&&b.y>205&&b.y<222&&Math.abs(b.x-px)<50){b.vy=-Math.abs(b.vy);b.vx=(b.x-px)*5}for(const r of s.br)if(r.a&&b.x>r.x&&b.x<r.x+64&&b.y>r.y&&b.y<r.y+18){r.a=0;b.vy*=-1;s.sc++}if(b.y>CH||!s.br.some(r=>r.a))s.over=1},
+ d(s,k){k.fillStyle='#fff';k.fillRect(s.m.x-50,215,100,10);k.beginPath();k.arc(s.b.x,s.b.y,6,0,7);k.fill();for(const r of s.br)if(r.a){k.fillStyle=`hsl(${r.y*8},80%,60%)`;k.fillRect(r.x,r.y,64,18)}}},
+dg:{n:'Астероїди',ico:'rocket',ds:'Ухиляйся від каменів',
+ i(s){s.r=[];s.sc=0;s.w=0;s.over=0},
+ u(s,dt){s.sc+=dt;s.w-=dt;if(s.w<=0){s.w=Math.max(.15,.4-s.sc*.004);s.r.push({x:R()*CW,y:-10})}for(const r of s.r)r.y+=(170+s.sc*5)*dt;s.r=s.r.filter(r=>r.y<CH+20);if(s.r.some(r=>Math.hypot(r.x-s.m.x,r.y-210)<20))s.over=1},
+ d(s,k){k.fillStyle='#7c8cff';k.beginPath();k.moveTo(s.m.x,196);k.lineTo(s.m.x-12,222);k.lineTo(s.m.x+12,222);k.fill();k.fillStyle='#8a8fb0';for(const r of s.r){k.beginPath();k.arc(r.x,r.y,10,0,7);k.fill()}}}
+};
+G.web={web:1,n:'Google',ico:'globe',ds:'Пошук в інтернеті'};
+function start(){const c=$('#gc'),k=c.getContext('2d'),g=G[cur],s={m:{x:340,y:120}};g.i(s);
+ const P=e=>{s.m.x=e.offsetX*CW/c.clientWidth;s.m.y=e.offsetY*CH/c.clientHeight};
+ const c2=$$('#gc')[1],k2=c2&&c2.getContext('2d'),dn=e=>{P(e);if(s.over)g.i(s);else g.c&&g.c(s)};c.onpointermove=P;c.onpointerdown=dn;if(c2){c2.onpointermove=P;c2.onpointerdown=dn}
+ let last=performance.now();
+ (function f(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(!s.over)g.u(s,dt);k.clearRect(0,0,CW,CH);k.font='18px system-ui';k.fillStyle='#fff';g.d(s,k);k.font='18px system-ui';k.fillStyle='#fff';k.fillText('★ '+~~s.sc,10,24);
+  if(s.over){k.textAlign='center';k.fillText(`Кінець! Рахунок ${~~s.sc}. Клікни, щоб заново`,CW/2,CH/2);k.textAlign='left'}
+  if(k2){k2.clearRect(0,0,CW,CH);k2.drawImage(c,0,0)}run=requestAnimationFrame(f)})(last)}
+$$('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));render();
+</script></body></html>
