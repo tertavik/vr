@@ -36,12 +36,14 @@ iframe{width:100%;height:220px;border:0;border-radius:12px;background:#fff}
 textarea{width:100%;height:200px;box-sizing:border-box;background:var(--s);color:inherit;border:1px solid var(--b);border-radius:14px;padding:12px;font:inherit;user-select:text}
 .b.on,.b:hover{color:#fff}#bar{touch-action:none;height:14px;bottom:-9px;cursor:grab}#bar:after{content:"";position:absolute;inset:-14px -10px}.tag{font-size:10px;font-weight:800;background:#ffd23f;color:#111;border-radius:6px;padding:1px 5px}
 *{cursor:default!important}button,.t,.b{cursor:pointer!important}input,textarea{cursor:text!important}
+.sc{position:absolute;left:50%;transform:translateX(-50%) translateZ(2px);width:220px;height:34px;border-radius:17px;border:1px solid var(--b);background:var(--ac);color:#fff;z-index:3;visibility:hidden;touch-action:none}
+.ret{position:fixed;width:44px;height:44px;margin:-22px;z-index:30;pointer-events:none;display:none;fill:none;transform:rotate(-90deg);filter:drop-shadow(0 0 2px #000)}
 </style></head><body>
 <div class="app" id="app"><video id="cam" playsinline muted></video><canvas id="bg"></canvas>
 <div id="stage"><div id="world">
 <div class="p" id="pill"><span><i data-i="vr"></i> VR Home</span><button class="b" onclick="gtog()"><i data-i="compass"></i> Гіро</button><button class="b" onclick="recenter()"><i data-i="reset"></i></button><button class="b" onclick="vr()"><i data-i="vr"></i> VR</button><button class="b" onclick="fs()"><i data-i="full"></i></button></div>
 <div class="p" id="panel"></div>
-<div class="p" id="dock"></div><button id="bar" title="Тягни, щоб перемістити; тап — сховати"></button>
+<button class="sc" data-d="-1" style="top:52px" aria-label="Вгору">▲</button><button class="sc" data-d="1" style="bottom:98px" aria-label="Вниз">▼</button><div class="p" id="dock"></div><button id="bar" title="Тягни, щоб перемістити; тап — сховати"></button>
 </div></div>
 </div>
 <button class="vb" id="vx" style="left:8px" aria-label="Вийти з VR" onclick="vr()"></button>
@@ -98,7 +100,7 @@ lava:{n:'Лава-лампа',f(t){sky('#2b0a3d','#0d0221');x.globalCompositeOpe
 /* погляд / гіро */
 let yaw=0,pit=0,ty=0,tp=0,gy=0,y0=null,dr=0,lx=0,ly=0;const $$=s=>document.querySelectorAll(s),isVr=()=>document.body.classList.contains('vr'),setBlur=()=>$$('#cam').forEach(c=>c.style.filter=`blur(${blur}px)`);
 function vr(){const b=document.body;b.classList.toggle('vr');if(!ap2){ap2=$('#app').cloneNode(true);ap2.removeAttribute('id');ap2.classList.add('app2');b.appendChild(ap2);bg2=ap2.querySelector('#bg');x2=bg2.getContext('2d');const v=ap2.querySelector('#cam');if(cam.srcObject){v.srcObject=cam.srcObject;v.play().catch(()=>{})}}rs();render();if(isVr()){fs();recenter();if(!picked||mode=='cam')camOn()}else{try{document.exitFullscreen().catch(()=>{})}catch(e){}}}
-addEventListener('pointermove',e=>{if(dr&&!gy){ty=Math.max(-75,Math.min(75,ty-(e.clientX-lx)*.2));tp=Math.max(-50,Math.min(50,tp+(e.clientY-ly)*.2));lx=e.clientX;ly=e.clientY}});addEventListener('pointerdown',e=>{dr=!e.target.closest('.p,#bar,.vb');lx=e.clientX;ly=e.clientY});addEventListener('pointerup',()=>dr=0);
+addEventListener('pointermove',e=>{if(dr&&!gy){ty=Math.max(-75,Math.min(75,ty-(e.clientX-lx)*.2));tp=Math.max(-50,Math.min(50,tp+(e.clientY-ly)*.2));lx=e.clientX;ly=e.clientY}});addEventListener('pointerdown',e=>{dr=!e.target.closest('.p,#bar,.vb,.sc');lx=e.clientX;ly=e.clientY});addEventListener('pointerup',()=>dr=0);
 let ox=0,oy=0,dg=null;const lim=(v,m)=>Math.max(-m,Math.min(m,v));
 addEventListener('pointerdown',e=>{if(e.target.closest('#bar'))dg={x:e.clientX,y:e.clientY,ox,oy,m:0}});
 addEventListener('pointermove',e=>{if(!dg)return;const X=e.clientX-dg.x,Y=e.clientY-dg.y;if(Math.hypot(X,Y)>7)dg.m=1;if(dg.m){ox=lim(dg.ox+X,$('#app').clientWidth*.45);oy=lim(dg.oy+Y,innerHeight*.42)}});
@@ -137,7 +139,7 @@ let cfg={th:'dark',ac:'#7c8cff',bl:22,al:62},picked=0;try{Object.assign(cfg,JSON
 function look(k,v){if(k)cfg[k]=v;const t=TH[cfg.th]||TH.dark,d=document.documentElement.style;Object.entries({gr:t[1],tx:t[2],s:t[3],b:t[4],ac:cfg.ac,bl:cfg.bl+'px',al:cfg.al/100}).forEach(([n,a])=>d.setProperty('--'+n,a));try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}
 look();
 function rSet(){const rg=(n,k,a,b)=>`<div class=row>${n}<input type=range min=${a} max=${b} value=${cfg[k]} oninput="look('${k}',+this.value)"></div>`,locs=d=>Object.keys(L).filter(l=>!!L[l].d3==d).map(l=>btn(`setL('${l}')`,L[l].n+(d?' <span class=tag>3D</span>':''),mode=='loc'&&loc==l)).join('');
-return `<h3>Тема</h3><div class=row>${Object.keys(TH).map(t=>btn(`look('th','${t}');render()`,TH[t][0],cfg.th==t)).join('')}</div><div class=row>Акцентний колір ${['#7c8cff','#ff4d6d','#ff9f1c','#2ec47a','#00b4d8','#c44dff'].map(c=>`<button class=b style="background:${c};width:34px;height:34px" aria-label="${c}" onclick="look('ac','${c}')"></button>`).join('')}<input type=color value="${cfg.ac}" oninput="look('ac',this.value)"></div>${rg('Блюр панелей','bl',0,40)}${rg('Щільність панелей','al',15,100)}
+return `<h3>Керування</h3><div class=row>${btn("setCtl('joy')",ic('pad')+' Джойстик',ctl=='joy')}${btn("setCtl('eye')",ic('target')+' Очі',ctl=='eye')}${isVr()?btn('vr()',ic('x')+' Вийти з VR'):''}</div><h3>Тема</h3><div class=row>${Object.keys(TH).map(t=>btn(`look('th','${t}');render()`,TH[t][0],cfg.th==t)).join('')}</div><div class=row>Акцентний колір ${['#7c8cff','#ff4d6d','#ff9f1c','#2ec47a','#00b4d8','#c44dff'].map(c=>`<button class=b style="background:${c};width:34px;height:34px" aria-label="${c}" onclick="look('ac','${c}')"></button>`).join('')}<input type=color value="${cfg.ac}" oninput="look('ac',this.value)"></div>${rg('Блюр панелей','bl',0,40)}${rg('Щільність панелей','al',15,100)}
 <h3>Фон</h3><div class=row>${btn('camOn()',ic('cam')+' Камера',mode=='cam')}${btn("setM('color')",ic('palette')+' Колір',mode=='color')}${btn("setM('grad')",ic('grad')+' Градієнт',mode=='grad')}</div>`+(msg?`<p>${msg}</p>`:'')+(mode=='cam'?`<div class=row>Розмиття камери <input type=range min=0 max=40 value=${blur} oninput="setBl(this.value)"></div>`:'')+(mode=='color'?`<div class=row>Колір <input type=color value="${col}" oninput="col=this.value"></div>`:'')+(mode=='grad'?`<div class=row><input type=color value="${g1}" oninput="g1=this.value"> → <input type=color value="${g2}" oninput="g2=this.value"></div>`:'')+
 `<div class=row>${btn('gtog()',ic('compass')+(gOff?' Увімкнути гіро':' Вимкнути гіро'))}</div><h3>3D локації (крутяться з гіро)</h3><div class=row>${locs(true)}</div><h3>Анімовані</h3><div class=row>${locs(false)}</div><p class=gs style="font-size:12px;opacity:.6">${gtxt()}</p>`}
 function rMkt(){return `<h3>Маркет</h3><div class=grid>${Object.keys(G).filter(i=>!G[i].v).map(i=>{const g=G[i],has=inst.includes(i);return `<div class=card><i>${ic(g.ico)}</i><b>${g.n}</b><span>${g.ds}</span>${has?'<button class="b on">'+ic('check')+'Встановлено</button>':i in busy?`<button class=b>${~~busy[i]}%</button>`:btn(`inst1('${i}')`,ic('dl')+' Встановити')}</div>`}).join('')}</div>`}
@@ -218,4 +220,28 @@ function start(){const c=$('#gc'),k=c.getContext('2d'),g=G[cur],s={m:{x:340,y:12
   if(s.over){k.textAlign='center';k.fillText(`Кінець! Рахунок ${~~s.sc}. Клікни, щоб заново`,CW/2,CH/2);k.textAlign='left'}
   if(k2){k2.clearRect(0,0,CW,CH);k2.drawImage(c,0,0)}run=requestAnimationFrame(f)})(last)}
 $$('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));$('#vx').innerHTML=ic('x');rs();render();
+
+/* очі / джойстик + гортання */
+let ctl='joy';try{ctl=localStorage.getItem('ctl')||'joy'}catch(e){}
+function setCtl(v){ctl=v;try{localStorage.setItem('ctl',v)}catch(e){}render()}
+const rets=[0,1].map(()=>{document.body.insertAdjacentHTML('beforeend','<svg class="ret" viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" stroke="#fff6" stroke-width="3"/><circle class="fill" cx="22" cy="22" r="17" stroke="var(--ac)" stroke-width="6" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><circle cx="22" cy="22" r="2.5" fill="#fff"/></svg>');return document.body.lastElementChild});
+let hold=0,gk='',since=0,fired=0,prev=0,pos=0;
+addEventListener('pointerdown',e=>{const b=e.target.closest('.sc');if(b&&ctl=='joy')hold=+b.dataset.d});
+['pointerup','pointercancel','blur'].forEach(n=>addEventListener(n,()=>hold=0));
+function eye(ms){const dt=Math.min(.05,(ms-prev)/1000);prev=ms;const v=isVr(),on=ctl=='eye',aw=$('#app').clientWidth,X=v?OFF[0]+LW/2:aw/2,Y=innerHeight*(v?.525:.5);
+rets.forEach((r,i)=>{r.style.display=on&&(v||!i)?'block':'none';r.style.left=(v?OFF[i]+LW/2+aw*i:X)+'px';r.style.top=Y+'px'});
+let d=hold,prog=0;
+if(on){const h=document.elementFromPoint(X,Y),t=h&&h.closest('button,input,.vb');
+ if(t&&t.classList.contains('sc')){d=+t.dataset.d;gk=''}
+ else{const key=t?t.outerHTML:'';if(key!=gk){gk=key;since=ms;fired=0}
+  if(t&&!fired){prog=Math.min(1,(ms-since)/1000);if(prog==1){fired=1;prog=0;
+   if(t.id=='bar'){open_=!open_;render()}
+   else if(t.type=='range'){const r=t.getBoundingClientRect();t.value=+t.min+Math.max(0,Math.min(1,(X-r.left)/r.width))*(t.max-t.min);t.dispatchEvent(new Event('input'))}
+   else t.click()}}}}
+rets.forEach(r=>r.querySelector('.fill').style.strokeDashoffset=100-prog*100);
+const P=$('#panel');
+if(d&&open_){if(!pos)pos=P.scrollTop;pos=Math.max(.1,Math.min(P.scrollHeight-P.clientHeight,pos+d*320*dt));$$('#panel').forEach(q=>q.scrollTop=pos)}else pos=0;
+const max=P.scrollHeight-P.clientHeight;$$('.sc').forEach(b=>b.style.visibility=open_&&max>4&&(b.dataset.d<0?P.scrollTop>2:P.scrollTop<max-2)?'visible':'hidden');
+requestAnimationFrame(eye)}
+requestAnimationFrame(eye);
 </script></body></html>
