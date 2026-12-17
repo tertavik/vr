@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{color-scheme:dark;--gr:20 22 34;--al:.62;--bl:22px;--s:#ffffff1c;--g:rgb(var(--gr)/var(--al));--b:rgba(255,255,255,.2);--ac:#7c8cff;--tx:#f2f4ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html,body{height:100%;margin:0;overflow:hidden;background:#000;color:var(--tx);font:14px system-ui,sans-serif;cursor:none;user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;background:#000;color:var(--tx);font:14px system-ui,sans-serif;cursor:auto;user-select:none}
 .app{position:fixed;top:0;bottom:0;left:0;width:100%;overflow:hidden}body.vr .app{width:50%}.app2{display:none}body.vr .app2{display:block;left:50%}#cam,#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cam{display:none;transform:scale(1.1)}
 #stage{position:absolute;inset:0;perspective:1000px;display:flex;align-items:center;justify-content:center}
@@ -12,31 +12,29 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000;color:var(--tx);f
 #pill{left:50%;top:0;height:34px;padding:0 14px;display:flex;gap:8px;align-items:center;transform:translateX(-50%);border-radius:20px;white-space:nowrap}
 #panel{inset:46px 0 78px 0;padding:16px;overflow:auto}
 #dock{left:50%;bottom:0;height:62px;padding:0 10px;display:flex;gap:8px;align-items:center;transform:translateX(-50%)}
-.b{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;background:var(--s);border:1px solid var(--b);color:inherit;border-radius:14px;padding:9px 14px;font:inherit;cursor:none}
+button,.t{cursor:pointer}.b{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;background:var(--s);border:1px solid var(--b);color:inherit;border-radius:14px;padding:9px 14px;font:inherit;cursor:auto}
 .b:hover,.b.on{background:var(--ac)}
 #dock .b{padding:10px 18px;font-size:15px}
 #pill .b{padding:3px 9px;border-radius:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .card{background:var(--s);border:1px solid var(--b);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px}
-.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}i[data-i]{display:inline-flex}.card i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--ac),#b06cff)}.card i .ic{width:26px;height:26px;stroke:#fff}.sep{width:1px;height:28px;background:var(--b)}#dock{max-width:100%}#dock .b.sq{padding:10px 12px}.web{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:18px}.sb{display:flex;gap:8px;width:100%;max-width:460px}.sb input{flex:1;min-width:0;background:var(--s);border:1px solid var(--b);border-radius:20px;color:inherit;padding:10px 16px;font:inherit;cursor:none;user-select:text}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}i[data-i]{display:inline-flex}.card i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--ac),#b06cff)}.card i .ic{width:26px;height:26px;stroke:#fff}.sep{width:1px;height:28px;background:var(--b)}#dock{max-width:100%}#dock .b.sq{padding:10px 12px}.web{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:18px}.sb{display:flex;gap:8px;width:100%;max-width:460px}.sb input{flex:1;min-width:0;background:var(--s);border:1px solid var(--b);border-radius:20px;color:inherit;padding:10px 16px;font:inherit;cursor:auto;user-select:text}
 h3{margin:0 0 4px}p{margin:6px 0;opacity:.85}
-input[type=range]{width:200px;cursor:none}input[type=color]{width:46px;height:34px;border:0;background:none;cursor:none}
-#cur{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border:3px solid #fff;border-radius:50%;pointer-events:none;z-index:9;box-shadow:0 0 0 2px #0006,0 0 12px #fff8;transform:translate(-99px,-99px)}
+input[type=range]{width:200px;cursor:auto}input[type=color]{width:46px;height:34px;border:0;background:none;cursor:auto}
 #panel{inset:46px 0 92px 0}#panel.off{display:none}
 #dock{bottom:14px;height:64px;gap:7px;padding:0 8px;max-width:none;border-radius:18px;background:var(--g)}
-.t{width:52px;height:52px;border:0;border-radius:13px;display:grid;place-items:center;color:#fff;padding:0;cursor:none;background:var(--c);flex:none}
+.t{width:52px;height:52px;border:0;border-radius:13px;display:grid;place-items:center;color:#fff;padding:0;cursor:auto;background:var(--c);flex:none}
 .t .ic{width:30px;height:30px}.t.on,.t:hover{outline:3px solid #fff}
 .st{width:64px;height:52px;border-radius:13px;background:var(--s);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;flex:none}.st span{display:flex;gap:6px}.st .ic{width:14px;height:14px}
 .rec{position:absolute;left:100%;margin-left:36px;top:2px}
-#bar{position:absolute;left:50%;bottom:-6px;width:340px;height:10px;transform:translateX(-50%);border:4px solid #222;border-radius:12px;background:#fff;padding:0;cursor:none}
+#bar{position:absolute;left:50%;bottom:-6px;width:340px;height:10px;transform:translateX(-50%);border:4px solid #222;border-radius:12px;background:#fff;padding:0;cursor:auto}
 body.vr #pill{display:none}body.vr .p{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgb(var(--gr)/.9)}
 .vb{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;background:none;border:0;color:#fff;padding:8px;cursor:pointer}.vb .ic{width:30px;height:30px}body.vr .vb{display:block}
 iframe{width:100%;height:220px;border:0;border-radius:12px;background:#fff}
 .calc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:340px;margin:0 auto}.calc output{grid-column:1/-1;font-size:24px;text-align:right;min-height:30px}.calc .b{justify-content:center;padding:6px}
 textarea{width:100%;height:200px;box-sizing:border-box;background:var(--s);color:inherit;border:1px solid var(--b);border-radius:14px;padding:12px;font:inherit;user-select:text}
 .b.on,.b:hover{color:#fff}#bar{touch-action:none;height:14px;bottom:-9px;cursor:grab}#bar:after{content:"";position:absolute;inset:-14px -10px}.tag{font-size:10px;font-weight:800;background:#ffd23f;color:#111;border-radius:6px;padding:1px 5px}
-#cur{z-index:99;background:var(--ac)}
 </style></head><body>
 <div class="app" id="app"><video id="cam" playsinline muted></video><canvas id="bg"></canvas>
 <div id="stage"><div id="world">
@@ -44,7 +42,7 @@ textarea{width:100%;height:200px;box-sizing:border-box;background:var(--s);color
 <div class="p" id="panel"></div>
 <div class="p" id="dock"></div><button id="bar" title="Тягни, щоб перемістити; тап — сховати"></button>
 </div></div>
-<div id="cur"></div></div>
+</div>
 <button class="vb" id="vx" style="left:8px" aria-label="Вийти з VR" onclick="vr()"></button>
 <script>
 const $=s=>document.querySelector(s),R=Math.random,CW=680,CH=240;
@@ -99,7 +97,7 @@ lava:{n:'Лава-лампа',f(t){sky('#2b0a3d','#0d0221');x.globalCompositeOpe
 /* погляд / гіро */
 let yaw=0,pit=0,ty=0,tp=0,gy=0,y0=null,dr=0,lx=0,ly=0;const $$=s=>document.querySelectorAll(s),isVr=()=>document.body.classList.contains('vr'),setBlur=()=>$$('#cam').forEach(c=>c.style.filter=`blur(${blur}px)`);
 function vr(){const b=document.body;b.classList.toggle('vr');if(!ap2){ap2=$('#app').cloneNode(true);ap2.removeAttribute('id');ap2.classList.add('app2');b.appendChild(ap2);bg2=ap2.querySelector('#bg');x2=bg2.getContext('2d');const v=ap2.querySelector('#cam');if(cam.srcObject){v.srcObject=cam.srcObject;v.play().catch(()=>{})}}rs();render();if(isVr()){fs();recenter();if(!picked||mode=='cam')camOn()}else{try{document.exitFullscreen().catch(()=>{})}catch(e){}}}
-addEventListener('pointermove',e=>{const aw=$('#app').clientWidth,v=isVr(),eye=v&&e.clientX>=aw?1:0,u=e.clientX%aw-(v?OFF[eye]:0);setCur(u,e.clientY);if(dr&&!gy){ty=Math.max(-75,Math.min(75,ty-(e.clientX-lx)*.2));tp=Math.max(-50,Math.min(50,tp+(e.clientY-ly)*.2));lx=e.clientX;ly=e.clientY}});addEventListener('pointerdown',e=>{dr=!e.target.closest('.p,#bar,.vb');lx=e.clientX;ly=e.clientY});addEventListener('pointerup',()=>dr=0);
+addEventListener('pointermove',e=>{if(dr&&!gy){ty=Math.max(-75,Math.min(75,ty-(e.clientX-lx)*.2));tp=Math.max(-50,Math.min(50,tp+(e.clientY-ly)*.2));lx=e.clientX;ly=e.clientY}});addEventListener('pointerdown',e=>{dr=!e.target.closest('.p,#bar,.vb');lx=e.clientX;ly=e.clientY});addEventListener('pointerup',()=>dr=0);
 let ox=0,oy=0,dg=null;const lim=(v,m)=>Math.max(-m,Math.min(m,v));
 addEventListener('pointerdown',e=>{if(e.target.closest('#bar'))dg={x:e.clientX,y:e.clientY,ox,oy,m:0}});
 addEventListener('pointermove',e=>{if(!dg)return;const X=e.clientX-dg.x,Y=e.clientY-dg.y;if(Math.hypot(X,Y)>7)dg.m=1;if(dg.m){ox=lim(dg.ox+X,$('#app').clientWidth*.45);oy=lim(dg.oy+Y,innerHeight*.42)}});
@@ -217,27 +215,4 @@ function start(){const c=$('#gc'),k=c.getContext('2d'),g=G[cur],s={m:{x:340,y:12
   if(s.over){k.textAlign='center';k.fillText(`Кінець! Рахунок ${~~s.sc}. Клікни, щоб заново`,CW/2,CH/2);k.textAlign='left'}
   if(k2){k2.clearRect(0,0,CW,CH);k2.drawImage(c,0,0)}run=requestAnimationFrame(f)})(last)}
 $$('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));$('#vx').innerHTML=ic('x');rs();render();
-/* курсор: завжди у видимій зоні + геймпад */
-let cu=innerWidth/2,cy=innerHeight/2;
-const cpt=()=>[isVr()?OFF[0]+cu:cu,cy];
-function setCur(u,y){const v=isVr();cu=Math.max(6,Math.min((v?LW:innerWidth)-6,u));cy=Math.max(v?innerHeight*.17:6,Math.min(innerHeight*(v?.88:1)-6,y));$$('#cur').forEach((c,i)=>c.style.transform=`translate(${cu+(v?OFF[i]:0)}px,${cy}px)`)}
-addEventListener('resize',()=>setCur(cu,cy));
-addEventListener('click',e=>{if(!e.isTrusted||!e.detail||e.target.closest('.vb'))return;const v=isVr(),aw=$('#app').clientWidth,u=v?e.clientX%aw-OFF[e.clientX>=aw?1:0]:e.clientX;if(Math.hypot(u-cu,e.clientY-cy)<9)return;e.stopPropagation();e.preventDefault();const t=document.elementFromPoint(...cpt());t&&t.closest('button,input,textarea,a')?.click()},true);
-let held=null,was=[],pt=0;
-const fire=(t,n)=>{const[X,Y]=cpt();t.dispatchEvent(new PointerEvent(n,{bubbles:true,clientX:X,clientY:Y}))};
-function pad(ms){const g=[...(navigator.getGamepads?.()||[])].find(Boolean),dt=Math.min(.05,(ms-pt)/1000);pt=ms;
-if(g){const d=i=>g.buttons[i]?.pressed?1:0,hit=i=>d(i)&&!was[i],ax=i=>Math.abs(g.axes[i]||0)>.18?g.axes[i]:0;
-const X=ax(0)+d(15)-d(14),Y=ax(1)+d(13)-d(12);
-if(X||Y){setCur(cu+X*600*dt,cy+Y*600*dt);fire(held||document.elementFromPoint(...cpt())||document.body,'pointermove')}
-if(!gy&&(ax(2)||ax(3))){ty=Math.max(-75,Math.min(75,ty+ax(2)*90*dt));tp=Math.max(-50,Math.min(50,tp-ax(3)*70*dt))}
-if(hit(0)){held=document.elementFromPoint(...cpt());if(held)fire(held,'pointerdown')}
-if(d(0)&&held?.type=='range'){const r=held.getBoundingClientRect(),f=Math.max(0,Math.min(1,(cpt()[0]-r.left)/r.width));held.value=+held.min+f*(held.max-held.min);held.dispatchEvent(new Event('input'))}
-if(!d(0)&&was[0]&&held){const t=held;held=null;fire(t,'pointerup');const n=document.elementFromPoint(...cpt());if(n&&n.closest('button,input,textarea')==t.closest('button,input,textarea'))t.closest('button,input,textarea')?.click()}
-if(hit(1)){open_=!open_;render()}
-if(hit(3))recenter();
-if(hit(9))vr();
-was=g.buttons.map(b=>b.pressed)}
-requestAnimationFrame(pad)}
-requestAnimationFrame(pad);
-setCur(cu,cy);
 </script></body></html>
