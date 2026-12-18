@@ -314,19 +314,25 @@ $$('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i));$('#vx').innerHTML=ic('x'
 let ctl='joy';try{ctl=localStorage.getItem('ctl')||'joy'}catch(e){}
 function setCtl(v){ctl=v;try{localStorage.setItem('ctl',v)}catch(e){}render()}
 const rets=[0,1].map(()=>{document.body.insertAdjacentHTML('beforeend','<svg class="ret" viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" stroke="#fff6" stroke-width="3"/><circle class="fill" cx="22" cy="22" r="17" stroke="var(--ac)" stroke-width="6" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><circle cx="22" cy="22" r="2.5" fill="#fff"/></svg>');return document.body.lastElementChild});
-let hold=0,gk='',since=0,fired=0,prev=0,pos=0;
+let hold=0,gk='',since=0,fired=0,prev=0,pos=0;let lastT=0,lastEl=null,ck=0;
 addEventListener('pointerdown',e=>{const b=e.target.closest('.sc');if(b&&ctl=='joy')hold=+b.dataset.d});
 ['pointerup','pointercancel','blur'].forEach(n=>addEventListener(n,()=>hold=0));
 function eye(ms){const dt=Math.min(.05,(ms-prev)/1000);prev=ms;const v=isVr(),on=ctl=='eye',aw=$('#app').clientWidth,X=v?OFF[0]+LW/2:aw/2,Y=innerHeight*(v?.525:.5);
 rets.forEach((r,i)=>{r.style.display=on&&(v||!i)?'block':'none';r.style.left=(v?OFF[i]+LW/2+aw*i:X)+'px';r.style.top=Y+'px'});
-let d=hold,prog=0;
-if(on){const h=document.elementFromPoint(X,Y),t=h&&h.closest('button,input,.vb');
+let d=hold,prog=0,t=null,cv=null;
+if(on){const pick=(px,py)=>{const h=document.elementFromPoint(px,py);return h&&h.closest('button,input,.vb')};
+ const h0=document.elementFromPoint(X,Y);t=pick(X,Y);
+ if(!t)for(const[a,b]of[[20,0],[-20,0],[0,20],[0,-20]]){t=pick(X+a,Y+b);if(t)break}
+ if(t){lastT=ms;lastEl=t}else if(lastEl&&ms-lastT<300&&document.contains(lastEl))t=lastEl;
+ cv=!t&&h0&&h0.closest('#gc');
  if(t&&t.classList.contains('sc')){d=+t.dataset.d;gk=''}
- else{const key=t?t.outerHTML:'';if(key!=gk){gk=key;since=ms;fired=0}
-  if(t&&!fired){prog=Math.min(1,(ms-since)/1000);if(prog==1){fired=1;prog=0;
+ else if(cv){gk='';const o=e=>new PointerEvent(e,{clientX:X,clientY:Y,bubbles:true,pointerType:'mouse'});cv.dispatchEvent(o('pointermove'));if(!ck)ck=ms;prog=Math.min(1,(ms-ck)/600);if(prog>=1){cv.dispatchEvent(o('pointerdown'));ck=ms;prog=0}}
+ else{ck=0;const key=t?t.outerHTML:'';if(key!=gk){gk=key;since=ms;fired=0}
+  if(t&&!fired){prog=Math.min(1,(ms-since)/800);if(prog==1){fired=1;prog=0;
    if(t.id=='bar'){open_=!open_;render()}
    else if(t.type=='range'){const r=t.getBoundingClientRect();t.value=+t.min+Math.max(0,Math.min(1,(X-r.left)/r.width))*(t.max-t.min);t.dispatchEvent(new Event('input'))}
    else t.click()}}}}
+rets.forEach((r,i)=>r.style.display=on&&(v||!i)&&(!g3||t)?'block':'none');
 rets.forEach(r=>r.querySelector('.fill').style.strokeDashoffset=100-prog*100);
 const P=$('#panel');
 if(d&&open_){if(!pos)pos=P.scrollTop;pos=Math.max(.1,Math.min(P.scrollHeight-P.clientHeight,pos+d*320*dt));$$('#panel').forEach(q=>q.scrollTop=pos)}else pos=0;
